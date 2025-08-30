@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My AI Content Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
+        textarea, button { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        #result { background-color: #f4f4f4; padding: 15px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>✨ AI Property Content Generator</h1>
+    <p>Describe a property (e.g., "3BHK apartment in downtown with sea view...")</p>
+    
+    <textarea id="userInput" rows="5" placeholder="Enter property details here..."></textarea>
+    <br>
+    <button onclick="generateContent()">Generate Description</button>
+    
+    <h2>Result:</h2>
+    <div id="result">Your generated content will appear here.</div>
+
+    <script>
+        // This function runs when the user clicks the button
+        async function generateContent() {
+            const userInput = document.getElementById('userInput').value;
+            const resultDiv = document.getElementById('result');
+
+            // Show a loading message
+            resultDiv.innerText = "Thinking... (This may take 10-20 seconds)";
+
+            try {
+                // This calls OUR secret API on Vercel
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ input: userInput })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Show the AI's response
+                    resultDiv.innerText = data.output;
+                } else {
+                    throw new Error(data.error);
+                }
+
+            } catch (error) {
+                // Show any errors in a simple way
+                resultDiv.innerText = "Oops! Something went wrong. " + error.message;
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
