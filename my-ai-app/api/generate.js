@@ -1,4 +1,3 @@
-// Use the older 'require' syntax instead of 'import' for compatibility
 const fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));
 
 module.exports = async (req, res) => {
