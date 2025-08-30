@@ -1,52 +1,46 @@
-// We are using the Hugging Face Inference API
-const HF_API_KEY = process.env.HF_API_KEY; // This will be set in Vercel
-const HF_API_URL = "https://api-inference.huggingface.co/models/google/flan-t5-base";
+// Use the older 'require' syntax instead of 'import' for compatibility
+const fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));
 
-export default async function handler(request, response) {
-    // Check if the request is a POST request
-    if (request.method !== 'POST') {
-        return response.status(405).json({ error: 'Only POST requests allowed' });
+module.exports = async (req, res) => {
+  // Check if the request is a POST request
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Only POST requests allowed' });
+  }
+
+  const { input } = req.body;
+
+  if (!input) {
+    return res.status(400).json({ error: 'Input text is required' });
+  }
+
+  const prompt = `Generate a professional and enticing real estate listing description for the following property: ${input}`;
+  const HF_API_KEY = process.env.HF_API_KEY;
+  const HF_API_URL = "https://api-inference.huggingface.co/models/google/flan-t5-base";
+
+  try {
+    const hfResponse = await fetch(HF_API_URL, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${HF_API_KEY}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ inputs: prompt })
+    });
+
+    if (!hfResponse.ok) {
+        const error = await hfResponse.text();
+        console.error('Hugging Face error:', error);
+        throw new Error(`AI API error: ${hfResponse.status}`);
     }
 
-    const { input } = await request.body;
+    const data = await hfResponse.json();
+    const generatedText = data[0]?.generated_text || "No text was generated.";
 
-    if (!input) {
-        return response.status(400).json({ error: 'Input text is required' });
-    }
+    // Send the success response
+    res.status(200).json({ output: generatedText });
 
-    // This is the prompt we send to the AI model.
-    const prompt = `Generate a professional and enticing real estate listing description for the following property: ${input}`;
-
-    try {
-        // Fetch from Hugging Face
-        const hfResponse = await fetch(HF_API_URL, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${HF_API_KEY}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ inputs: prompt })
-        });
-
-        if (!hfResponse.ok) {
-            const error = await hfResponse.text();
-            throw new Error(`Hugging Face API error: ${error}`);
-        }
-
-        const data = await hfResponse.json();
-        // The AI's generated text is in data[0].generated_text
-        const generatedText = data[0]?.generated_text || "No text was generated.";
-
-        // Send the result back to our frontend
-        response.status(200).json({ output: generatedText });
-
-    } catch (error) {
-        console.error("Error in API function:", error);
-        response.status(500).json({ error: error.message });
-    }
-}
-
-// This tells Vercel we are using Node.js
-export const config = {
-    runtime: 'nodejs'
+  } catch (error) {
+    console.error("Server Error:", error);
+    res.status(500).json({ error: "Internal server error. Check the logs." });
+  }
 };
